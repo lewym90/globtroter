@@ -17,7 +17,7 @@ Uwagi:
 - Lista ma flage priceIsCurrent=false: to cena z wyszukiwarki, strona oferty liczy ja ponownie.
 """
 import calendar,json,urllib.parse
-from . import http
+from . import http,win
 
 NAME='Exim Tours'
 SITE='https://www.exim.pl'
@@ -59,9 +59,9 @@ PL_ALL='|'.join(AIRPORTS.values())
 BOARD={1:'Śniadania',2:'Śniadania i obiadokolacje',3:'Pełne wyżywienie',5:'All inclusive',6:'Bez wyżywienia'}
 
 def _params(cc,ym,origin):
-    y,m=map(int,ym.split('-'))
-    return {'ac1':str(ADULTS),'d':COUNTRIES[cc],'dd':f'{y:04d}-{m:02d}-01',
-            'rd':f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]:02d}','nn':NIGHTS,'tt':'1',
+    a,b,r=win.span(ym)
+    return {'ac1':str(ADULTS),'d':COUNTRIES[cc],'dd':a.isoformat(),
+            'rd':r.isoformat(),'nn':'|'.join(str(i) for i in range(win.nights()[0],win.nights()[1]+1)) if win.nights() else NIGHTS,'tt':'1',
             'to':AIRPORTS[origin] if origin else PL_ALL,'sortby':'PriceTotal','sortorder':'0'}
 
 def _qs(p): return urllib.parse.urlencode(p,safe='|')

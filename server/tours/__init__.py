@@ -2,7 +2,7 @@
 Zbieramy tylko podstawowe dane (termin, hotel, cena) i link do oferty na stronie biura."""
 import datetime,importlib,logging,threading,time,uuid
 import store
-from . import http
+from . import http,win
 OPS=['itaka','rainbow','tui','exim','grecos','pluswakacje','dertour','toptouristik','nomade','kompastour','bestreisen','onholidays','oskar','sunfun','regent','matimpex']
 NAMES={'ES':'Hiszpania','GR':'Grecja','TR':'Turcja','EG':'Egipt','BG':'Bułgaria','HR':'Chorwacja','IT':'Włochy','PT':'Portugalia','CY':'Cypr',
  'AL':'Albania','TN':'Tunezja','MA':'Maroko','MT':'Malta','ME':'Czarnogóra','FR':'Francja','DE':'Niemcy','AT':'Austria','CZ':'Czechy','HU':'Węgry',
@@ -28,6 +28,7 @@ def meta():
     return {'ops':[{'id':k,'name':m.NAME,'site':m.SITE,'countries':sorted(m.COUNTRIES)} for k,m in M.items()],
             'countries':sorted(([c,NAMES.get(c,c)] for c in cs),key=lambda x:x[1]),'origins':[[k,v] for k,v in ORIGINS.items()]}
 JOBS={};_jl=threading.Lock()
+ON_RESULT=[]   # funkcje (cc, oferty) wolane po kazdym udanym odczycie biura w wyszukiwaniu uzytkownika
 _SEM=threading.BoundedSemaphore(6)  # najwyzej 6 biur naraz na caly serwer: pamiec (limit uslugi 320 MB)
 def _check(q):
     cc=str(q.get('cc','')).upper();ym=str(q.get('ym',''));o=q.get('origin') or None
@@ -38,27 +39,52 @@ def _check(q):
     if o is not None and o not in ORIGINS: raise ValueError('Nieznane lotnisko wylotu')
     if len(cc)!=2 or not cc.isalpha(): raise ValueError('Wybierz kraj')
     return cc,ym,o
-def _one(job,op,m,cc,ym,o):
-    st=job['ops'][op];key=f'tour:{op}:{cc}:{ym}:{o or "*"}'
-    v,age=store.get(key)
-    if v is None:
-        with _SEM:
-            v,age=store.get(key)  # inny watek mogl juz pobrac to samo
-            if v is None:
-                st['state']='run'
-                try:
-                    v=m.search(cc,ym,o,limit_pages=getattr(m,'PAGES',40));v['offers']=[x for x in v.get('offers',[]) if _ok(x,ym,o)];v['at']=time.time();age=0
-                    store.put(key,v,TTL)
-                except Exception as e:
-                    old,oa=store.get_stale(key)
-                    if old is not None and oa<36*3600: v,age=old,oa;st['stale']=True
-                    else:
-                        st['state']='err';st['error']='Strona biura zablokowała odczyt' if isinstance(e,http.Blocked) else 'Strona biura nie odpowiedziała'
-                        logging.warning('tours %s %s %s %s: %s',op,cc,ym,o,e);return
+def key(op,cc,ym,o=None,w=None):
+    k=f'tour:{op}:{cc}:{ym}:{o or "*"}'
+    return k+(':'+win.tag(w) if w else '')
+def fetch(op,cc,ym,o=None,w=None,pages=None):
+    """Jedno biuro, jeden kraj, jeden miesiac (opcjonalnie okno dat). Zwraca (wynik, wiek_s).
+    Pelny odczyt (pages=None) trafia do pamieci; skrocony tylko, gdy biuro i tak oddalo wszystko (complete).
+    Wyjatki zrodla (http.Blocked, IOError) przechodza do wolajacego."""
+    m=_load()[op];k=key(op,cc,ym,o,w)
+    v,age=store.get(k)
+    if v is not None: return v,age
+    with _SEM:
+        v,age=store.get(k)  # inny watek mogl juz pobrac to samo
+        if v is not None: return v,age
+        tok=win.use(w)
+        try: v=m.search(cc,ym,o,limit_pages=pages or getattr(m,'PAGES',40))
+        finally: win.reset(tok)
+        v['offers']=[x for x in v.get('offers',[]) if _ok(x,ym,o) and _inwin(x,w)];v['at']=time.time()
+        if pages is None or v.get('complete'): store.put(k,v,TTL)
+        return v,0
+def _inwin(x,w):
+    if not w: return True
+    try:
+        if not w[0]<=datetime.date.fromisoformat(x['dep'][:10])<=w[1]: return False
+        if x.get('ret') and datetime.date.fromisoformat(x['ret'][:10])>w[2]: return False
+        if len(w)>4 and w[3] and not(x.get('nights') and w[3]<=x['nights']<=w[4]): return False
+        return True
+    except Exception: return False
+def _one(job,op,m,cc,ym,o,w=None):
+    st=job['ops'][op]
+    try:
+        if store.get(key(op,cc,ym,o,w))[0] is None: st['state']='run'
+        v,age=fetch(op,cc,ym,o,w)
+    except Exception as e:
+        old,oa=store.get_stale(key(op,cc,ym,o,w))
+        if old is not None and oa<36*3600: v,age=old,oa;st['stale']=True
+        else:
+            st['state']='err';st['error']='Strona biura zablokowała odczyt' if isinstance(e,http.Blocked) else 'Strona biura nie odpowiedziała'
+            logging.warning('tours %s %s %s %s: %s',op,cc,ym,o,e);return
     for x in v['offers']:
         x['op']=op
         if getattr(m,'APPROX',False): x['approx']=True
     st.update(state='ok',count=len(v['offers']),total=v.get('total'),complete=v.get('complete',True),url=v.get('url'),age=int(age or 0))
+    if not age:
+        for f in ON_RESULT:
+            try: f(cc,[dict(x) for x in v['offers']])
+            except Exception: logging.exception('tours hook')
     with job['lock']: job['offers'].extend(v['offers'])
 def _ok(x,ym,o):
     """Odrzuca wpisy niepelne albo spoza zapytania. Lepiej pokazac mniej niz cos falszywego."""
@@ -68,15 +94,26 @@ def _ok(x,ym,o):
         if o and x.get('from') and len(x['from'])==3 and x['from'] not in SAME.get(o,{o}): return False
         return True
     except Exception: return False
-def _run(job,cc,ym,o):
+def _run(job,cc,ym,o,w=None):
     T=[]
     for op,m in _load().items():
         if cc not in getattr(m,'COUNTRIES',{}): job['ops'][op]['state']='none';continue
-        t=threading.Thread(target=_one,args=(job,op,m,cc,ym,o),daemon=True);t.start();T.append(t)
+        t=threading.Thread(target=_one,args=(job,op,m,cc,ym,o,w),daemon=True);t.start();T.append(t)
     for t in T: t.join(600)
     job['state']='done'
+def _window(q,ym):
+    """Opcjonalne okno dat: q['win']=['RRRR-MM-DD' wylot od, wylot do, najpozniejszy powrot]."""
+    w=q.get('win')
+    if not w: return None
+    try:
+        a,b,r=(str(x)[:10] for x in w[:3]);n=w[3:5] if len(w)>=5 else (None,None)
+        ww=win.make(ym,a,b,r,*n)
+    except Exception: raise ValueError('Złe daty wyjazdu')
+    if not ww: raise ValueError('Daty wyjazdu nie pasują do miesiąca')
+    if (ww[2]-ww[0]).days>45: raise ValueError('Za długi zakres dat')
+    return ww
 def start(q):
-    cc,ym,o=_check(q);sig=(cc,ym,o)
+    cc,ym,o=_check(q);w=_window(q,ym);sig=(cc,ym,o,w)
     with _jl:
         for k in [k for k,v in JOBS.items() if time.time()-v['t']>3600]: del JOBS[k]
         for v in JOBS.values():
@@ -86,7 +123,7 @@ def start(q):
         job={'id':jid,'sig':sig,'state':'running','t':time.time(),'offers':[],'lock':threading.Lock(),
              'ops':{op:{'state':'wait','name':m.NAME} for op,m in _load().items()}}
         JOBS[jid]=job
-    threading.Thread(target=_run,args=(job,cc,ym,o),daemon=True).start()
+    threading.Thread(target=_run,args=(job,cc,ym,o,w),daemon=True).start()
     return jid
 def status(jid,since=0):
     j=JOBS.get(jid)

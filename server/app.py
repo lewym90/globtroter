@@ -4,8 +4,8 @@ import json,logging,os,sys,threading,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import parse_qs,urlsplit
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import ai,domestic,flights,proposals,geo,hotels,net,plan,push,ryanair,search,store,tours,trips
-VERSION='1.16.0'
+import ai,deals,domestic,flex,flights,proposals,geo,hotels,net,plan,push,ryanair,search,store,tours,trips
+VERSION='1.17.0'
 _hits={}
 def limited(ip,kind,n,win):
     """Prosty limit zapytan na adres, zeby nikt nie zapchal bazy ani darmowego limitu AI."""
@@ -37,6 +37,20 @@ class H(BaseHTTPRequestHandler):
                 if not j: return self.out(404,{'error':'Wyszukiwanie wygasło. Uruchom je jeszcze raz.'})
                 return self.out(200,j)
             if p=='/api/tours/meta': return self.out(200,tours.meta())
+            if p=='/api/deals':
+                lim=max(0,min(100,int(q.get('limit',40) or 40)));off=max(0,int(q.get('offset',0) or 0))
+                return self.out(200,deals.query(q,limit=lim,offset=off))
+            if p=='/api/deals/cats': return self.out(200,{'cats':deals.cats(),'stats':deals.stats()})
+            if p=='/api/deals/offer':
+                x=deals.offer(q.get('id',''))
+                if not x: return self.out(404,{'error':'Tej oferty już nie ma na liście.'})
+                return self.out(200,x)
+            if p=='/api/deals/stats': return self.out(200,deals.stats())
+            if p=='/api/deals/watch': return self.out(200,{'list':deals.watched(q.get('device',''))})
+            if p=='/api/deals/alerts': return self.out(200,{'list':deals.alert_list(q.get('device',''))})
+            if p=='/api/flex/job':
+                if q.get('id','') not in flex.JOBS: return self.out(404,{'error':'Wyszukiwanie wygasło. Uruchom je jeszcze raz.'})
+                return self.out(200,flex.status(q['id'],int(q.get('n',0) or 0)))
             if p=='/api/pl/job': return self.out(200,domestic.status(q.get('id','')))
             if p=='/api/tours/compare':
                 from tours import compare
@@ -85,6 +99,13 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/plan': return self.out(200,plan.build(b))
             if p=='/api/tours': return self.out(200,{'id':tours.start(b)})
             ip=(self.headers.get('X-Forwarded-For') or self.client_address[0]).split(',')[0].strip()
+            if p=='/api/flex':
+                if limited(ip,'flex',20,3600): return self.out(429,{'error':'Za dużo wyszukiwań. Spróbuj za godzinę.'})
+                return self.out(200,{'id':flex.start(b)})
+            if p=='/api/deals/watch/add': return self.out(200,deals.watch_offer(b.get('device',''),b.get('id','')))
+            if p=='/api/deals/watch/del': deals.unwatch_offer(b.get('device',''),b.get('id',''));return self.out(200,{'ok':True})
+            if p=='/api/deals/alert/add': return self.out(200,{'id':deals.alert_add(b.get('device',''),b.get('name',''),b.get('q') or {})})
+            if p=='/api/deals/alert/del': deals.alert_del(b.get('device',''),b.get('id',''));return self.out(200,{'ok':True})
             if p=='/api/tours/compare':
                 from tours import compare
                 if limited(ip,'cmp',60,3600): return self.out(429,{'error':'Za dużo porównań. Spróbuj za godzinę.'})
@@ -139,6 +160,8 @@ def main():
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
     store.prune()
     push.start()
+    tours.ON_RESULT.append(lambda cc,L:deals.ingest(cc,L))
+    deals.start()
     port=int(os.environ.get('GLOBTROTER_PORT','8796'))
     ThreadingHTTPServer(('127.0.0.1',port),H).serve_forever()
 if __name__=='__main__': main()

@@ -30,7 +30,7 @@ robots.txt (dertour.pl, toptouristik.pl, matimpex.pl, 2026-11-08): reguly tylko 
 (Crawl-delay), nic dla User-agent * - sciezki /index/... dozwolone.
 """
 import calendar,datetime,html,json,re,threading,urllib.parse
-from . import http
+from . import http,win
 
 ADULTS=2
 # lotniska -> nazwy miast w slowniku depAjax MerlinX (wspolny dla wszystkich trzech stron)
@@ -53,10 +53,10 @@ def hexname(s): return '0x'+s.encode('utf-8').hex()
 
 def params(des,ym,origin,extra=()):
     """Parametry listy (kolejnosc jak na stronie). des = id kraju MerlinX, np. '15'."""
-    y,m=map(int,ym.split('-'))
+    a,b,r=win.span(ym)
     cities=DEP[origin] if origin else [c for v in DEP.values() for c in v]
-    p=[('transport','rtrip'),('des[]',f'{des}:'),('depd',f'01.{m:02d}.{y:04d}'),
-       ('retd',f'{calendar.monthrange(y,m)[1]:02d}.{m:02d}.{y:04d}'),('dn',','.join(hexname(c) for c in cities))]
+    p=[('transport','rtrip'),('des[]',f'{des}:'),('depd',a.strftime('%d.%m.%Y')),
+       ('retd',r.strftime('%d.%m.%Y')),('dn',','.join(hexname(c) for c in cities))]
     return p+list(extra)+[('ad',str(ADULTS)),('ch','0')]
 
 def qs(p): return urllib.parse.urlencode(p,safe=',')

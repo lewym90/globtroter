@@ -24,7 +24,7 @@ Uwagi:
   (taki sam format generuje sama strona wynikow; Best Reisen dokleja &hid=<hotelid>).
 """
 import calendar,json,re,unicodedata,urllib.parse
-from . import http
+from . import http,win
 
 ADULTS=2
 BOARD={'sniadania':'Śniadania','tylko sniadania':'Śniadania','sniadanie':'Śniadania',
@@ -53,7 +53,7 @@ def stars(s):
     return int(v) if v==int(v) else v
 
 def month(ym):
-    y,m=map(int,ym.split('-'));return f'{y:04d}-{m:02d}-01',f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]:02d}'
+    a,b,r=win.span(ym);return a.isoformat(),r.isoformat()
 
 def nodes(cfg,origin):
     """Lista nodeid miast wylotu: jedno lotnisko (WAW = Chopin+Modlin+Radom) albo wszystkie polskie."""
@@ -63,7 +63,7 @@ def nodes(cfg,origin):
 def body(cfg,cc,ym,origin,page,per_page):
     a,b=month(ym)
     return {'method':'search-search','params':{'searchrooms':[{'adults':ADULTS,'infants':0,'childage':[]}],
-        'price':{'start':'0','end':'100000'},'length':[],'startdatefrom':a,'enddateto':b,'imgsize':['600x0'],
+        'price':{'start':'0','end':'100000'},'length':[str(i) for i in range(win.nights()[0],win.nights()[1]+1)] if win.nights() else [],'startdatefrom':a,'enddateto':b,'imgsize':['600x0'],
         'transporttypeid':'1','regionid':[],'cityid':[],'countryid':[cfg['COUNTRIES'][cc]],
         'ordername':'customerprice','orderdirection':'ASC','page':str(page),'numOnPage':per_page,
         'maintenanceid':[],'classificationid':[],'componentstype':[],'startnodeid':nodes(cfg,origin),

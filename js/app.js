@@ -1,12 +1,13 @@
 import { scene, themeOf, landmarkOf } from './scene.js';
 import { flapRow } from './flap.js';
 import { initLive, swapDay, artOf } from './live.js';
+import { initDeals } from './deals.js';
 
 // iOS Safari pomija user-scalable=no, więc blokujemy powiększanie gestem i dwuklikiem w skrypcie. Dwuklik blokuje touch-action w CSS. Mapy mają własne przybliżanie.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && !e.target.closest('.leaflet-container')) e.preventDefault(); }, { passive: false });
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://127.0.0.1:8796' : 'https://188-68-247-201.sslip.io/globtroter';
-const VERSION = '3.7.1';
+const VERSION = '3.8.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
@@ -330,18 +331,27 @@ function nearestOrigin(meta) {
   for (const [c] of meta.origins) { const a = S.airports.find((x) => x.iata === c); if (!a) continue; const d = km(o.lat, o.lon, a.lat, a.lon); if (d < bd) { bd = d; best = c; } }
   return best;
 }
-async function viewTours() {
+// Biura podróży: trzy tryby. Okazje (baza ofert odświeżana przez serwer), Kiedy i dokąd (okno dat, dowolny kierunek), Kraj i miesiąc.
+function viewTours(mode) {
+  const m = ['deals', 'flex', 'month'].includes(mode) ? mode : load('tmode', 'deals');
+  if (m === 'deals') return DL.viewDeals(toursGo);
+  if (m === 'flex') return DL.viewFlex(toursGo);
+  return viewToursMonth();
+}
+const toursGo = (m) => { save('tmode', m); viewTours(m); };
+async function viewToursMonth() {
   setBackdrop({ photo: heroNow()?.src, dim: true, strong: true });
   app.innerHTML = `<section class="tabpage">${pageTop('Biura podróży', 'Oferty wielu biur w jednym miejscu. Rezerwujesz na stronie biura.')}<div class="wcard"><p class="hint">Wczytuję listę biur…</p></div></section>${tabbar('tours')}`;
   bindNav();
-  if (!S.tmeta) { try { await data(); S.tmeta = await api('/api/tours/meta'); } catch (e) { $('.tabpage .wcard').innerHTML = `<p>${esc(e.message)}</p><div class="acts"><button class="btn small" id="rt">Spróbuj ponownie</button></div>`; $('#rt').onclick = viewTours; return; } }
+  if (!S.tmeta) { try { await data(); S.tmeta = await api('/api/tours/meta'); } catch (e) { $('.tabpage .wcard').innerHTML = `<p>${esc(e.message)}</p><div class="acts"><button class="btn small" id="rt">Spróbuj ponownie</button></div>`; $('#rt').onclick = viewToursMonth; return; } }
   const M = S.tmeta; const tq = S.tq || (S.tq = load('tq', null) || {});
   if (!tq.cc) tq.cc = M.countries.find(([c]) => c === 'ES') ? 'ES' : M.countries[0]?.[0];
   const mons = []; const d0 = new Date(); for (let i = 0; i < 18; i++) { const d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); mons.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); }
   if (!mons.includes(tq.ym)) tq.ym = S.q.when.mode === 'month' && mons.includes(`${S.q.when.year}-${String(S.q.when.month).padStart(2, '0')}`) ? `${S.q.when.year}-${String(S.q.when.month).padStart(2, '0')}` : mons[1];
   if (tq.origin === undefined) tq.origin = nearestOrigin(M);
   const monL = (ym) => `${MONTHS[+ym.slice(5) - 1][0].toUpperCase()}${MONTHS[+ym.slice(5) - 1].slice(1)} ${ym.slice(0, 4)}`;
-  $('.tabpage').innerHTML = `${pageTop('Biura podróży', 'Oferty wielu biur w jednym miejscu. Rezerwujesz na stronie biura.')}
+  $('.tabpage').innerHTML = `${pageTop('Biura podróży', 'Okazje, wyszukiwanie po dacie i ofertach biur. Rezerwujesz na stronie biura albo linii.')}
+    <div class="seg dmode">${[['deals', 'Okazje'], ['flex', 'Kiedy i dokąd'], ['month', 'Kraj i miesiąc']].map(([k, l]) => `<button data-dm="${k}" aria-pressed="${k === 'month'}">${l}</button>`).join('')}</div>
     <div class="wcard tform">
       <label>Kraj<select id="tcc">${M.countries.map(([c, n]) => `<option value="${c}" ${c === tq.cc ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label>Wyjazd w miesiącu<select id="tym">${mons.map((m) => `<option value="${m}" ${m === tq.ym ? 'selected' : ''}>${monL(m)}</option>`).join('')}</select></label>
@@ -355,6 +365,7 @@ async function viewTours() {
   const read = () => { tq.cc = $('#tcc').value; tq.ym = $('#tym').value; tq.origin = $('#tor').value || null; save('tq', tq); };
   ['#tcc', '#tym', '#tor'].forEach((k) => { $(k).onchange = read; });
   $('#tgo').onclick = () => { read(); toursSearch(); };
+  $$('[data-dm]').forEach((b) => { b.onclick = () => toursGo(b.dataset.dm); });
   $('#town').onclick = async () => { await data().catch(() => {}); LV.viewTour(); };
   if (S.tres && S.tres.key === JSON.stringify([tq.cc, tq.ym, tq.origin])) drawTours(); else drawOthers();
   app.scrollTop = 0;
@@ -543,7 +554,7 @@ async function viewGuide(id) {
     ${climate}${prac}`;
   if (A.length) { draw(); drawGuideMap($('#gmap'), A.slice(0, 60)); }
   $('#gfl').onclick = () => openDest(d.id);
-  $('#gto').onclick = () => { S.tq = { ...(S.tq || {}), cc: d.cc }; save('tq', S.tq); S.tres = null; viewTours(); };
+  $('#gto').onclick = () => { S.tq = { ...(S.tq || {}), cc: d.cc }; save('tq', S.tq); S.tres = null; viewTours('month'); };
   $('#gtw').onclick = async () => { await data().catch(() => {}); LV.viewTour({ hq: '', hotel: null }); };
   $('#gfv').onclick = () => { toggleFav(d.id); viewGuide(id); };
   app.scrollTop = 0;
@@ -1629,12 +1640,14 @@ function startUpdates() {
 }
 let swReg = null;
 const LV = initLive({ S, app, $, $$, esc, url, zl, toast, api, load, save, I, IMG, commons, dateL, dur, ICON, planHead, planNav, bindPlanNav, API_LINK: location.origin + location.pathname, viewPlan, viewDay, viewDocs, viewTrips });
+const DL = initDeals({ S, app, $, $$, esc, url, zl, toast, api, load, save, I, IMG, photoOf, dateL, nightsL, starsL, pageTop, tabbar, bindNav, setBackdrop, heroNow, data, LV, cmpHtml, compareOffer, MONTHS, km });
 
 (async function boot() {
   try { await data(); } catch { toast('Nie udało się wczytać bazy miejsc. Sprawdź internet.'); }
   viewHome();
   const lk = new URLSearchParams(location.hash.slice(1)).get('t');
   if (lk) { history.replaceState(null, '', location.pathname); if (await LV.openLink(lk)) { viewPlan(); startUpdates(); return; } }
+  if (location.hash === '#okazje') { history.replaceState(null, '', location.pathname); viewTours('deals'); startUpdates(); return; }
   const pk = new URLSearchParams(location.hash.slice(1)).get('p');
   if (pk) { await viewProp(pk); startUpdates(); return; }
   LV.linkPush();

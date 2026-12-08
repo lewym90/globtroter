@@ -15,7 +15,7 @@ Uwagi:
 - Termin i miasto wylotu z atrybutu data-notes-entity-id ('id|wiek|TO|wyzywienie|transport|miasto|wylot|powrot').
 """
 import calendar,datetime,html,re,urllib.parse
-from . import http
+from . import http,win
 from .merlinx import DEP,CITY
 
 NAME='Kompas Tour'
@@ -30,10 +30,10 @@ BOARD={'all inclusive':'All inclusive','ultra all inclusive':'Ultra all inclusiv
        'pełne wyżywienie':'Pełne wyżywienie','bez wyżywienia':'Bez wyżywienia','wszystko w cenie':'All inclusive'}
 
 def _path(cc,ym,origin,page=None):
-    y,m=map(int,ym.split('-'))
+    a,b,r=win.span(ym)
     q=lambda s:urllib.parse.quote_plus(s,safe=';')
-    f=[q(COUNTRIES[cc]),q(';'.join(DEP[origin])) if origin else '',f'{y:04d}-{m:02d}-01','','',
-       f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]:02d}',str(ADULTS),'','','','samolot']+['']*8
+    f=[q(COUNTRIES[cc]),q(';'.join(DEP[origin])) if origin else '',a.isoformat(),'','',
+       r.isoformat(),str(ADULTS),'','','','samolot']+['']*8
     f+=[str(PER_PAGE),str(page)] if page else ['','']
     return 'l?,'+','.join(f+['','','a;price'])
 

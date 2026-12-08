@@ -337,7 +337,7 @@ export function initLive(x) {
     try { const r = await navigator.serviceWorker.ready; const sub = await r.pushManager.getSubscription(); await sub?.unsubscribe(); await api('/api/push/off', { device: device() }); } catch { /* nic */ }
     save('push', false);
   }
-  const pushHtml = () => `<div class="wcard"><h3>Powiadomienia</h3><p class="mute">Dochodzą z serwera, także przy zamkniętej aplikacji: zadania przed wyjazdem, dzień przed lotem, wyjazd z domu, plan na dziś, zmiany we wspólnym wyjeździe.</p><div class="acts"><button class="btn small" id="pu">${pushOn() ? 'Wyłącz' : 'Włącz powiadomienia'}</button>${pushOn() ? '<button class="btn line small" id="pt">Wyślij próbne</button>' : ''}</div></div>`;
+  const pushHtml = () => `<div class="wcard"><h3>Powiadomienia</h3><p class="mute">Dochodzą z serwera, także przy zamkniętej aplikacji: zadania przed wyjazdem, dzień przed lotem, wyjazd z domu, plan na dziś, zmiany we wspólnym wyjeździe, spadki cen obserwowanych ofert i nowe okazje z alertów.</p><div class="acts"><button class="btn small" id="pu">${pushOn() ? 'Wyłącz' : 'Włącz powiadomienia'}</button>${pushOn() ? '<button class="btn line small" id="pt">Wyślij próbne</button>' : ''}</div></div>`;
   function bindPush(redraw) {
     $('#pu').onclick = async () => { try { if (pushOn()) await pushDisable(); else { await pushEnable(); toast('Powiadomienia włączone.'); } redraw(); } catch (e) { toast(e.message); } };
     const t = $('#pt'); if (t) t.onclick = async () => { try { await api('/api/push/test', { device: device() }); toast('Wysłane. Powinno dojść za chwilę.'); } catch (e) { toast(e.message); } };

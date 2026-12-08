@@ -16,7 +16,7 @@ Uwagi:
 - 'total' w wyniku = liczba produktow na liscie (wszystkie, complete=True).
 """
 import calendar,html,re,urllib.parse
-from . import http
+from . import http,win
 
 NAME='Nomade'
 SITE='https://nomade.pl'
@@ -36,8 +36,8 @@ BOARD={'śniadanie':'Śniadania','buffet breakfast':'Śniadania','śniadanie i o
 KIND={'wypoczynek':'wypoczynek','wypoczynek 2w1':'wypoczynek','zwiedzanie i wypoczynek':'objazd'}
 
 def _params(cc,ym,origin):
-    y,m=map(int,ym.split('-'))
-    return {'StartDateFrom':f'{y:04d}-{m:02d}-01','StartDateTo':f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]:02d}',
+    a,b,_=win.span(ym)
+    return {'StartDateFrom':a.isoformat(),'StartDateTo':b.isoformat(),
             'DestinationID':COUNTRIES[cc],'DepartureStationID':STATIONS[origin] if origin else PL_ALL}
 
 def _qs(p): return urllib.parse.urlencode(p,safe=',')

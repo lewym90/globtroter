@@ -23,7 +23,7 @@ Lista podaje cene katalogowa bez nich. Ceny dla 2 doroslych.
 Ocena klientow: Itaka podaje w skali 0-6; przeliczamy na 0-10 (x/6*10).
 """
 import calendar,datetime as dt,json,re,unicodedata,urllib.parse as up
-from . import http
+from . import http,win
 
 NAME='Itaka'
 SITE='https://www.itaka.pl'
@@ -61,9 +61,11 @@ def _month(ym):
     y,m=map(int,ym.split('-'));a=dt.date(y,m,1);b=dt.date(y,m,calendar.monthrange(y,m)[1]);return a,b
 
 def list_url(cc,ym,origin,page=1):
-    a,b=_month(ym);q={'dateFrom':a.strftime('%d.%m.%Y'),'dateTo':(b+dt.timedelta(14)).strftime('%d.%m.%Y')}
+    a,b,r=win.span(ym);q={'dateFrom':a.strftime('%d.%m.%Y'),'dateTo':(r if win.active() else b+dt.timedelta(14)).strftime('%d.%m.%Y')}
     codes=ORIGINS[origin] if origin else sorted({c for v in ORIGINS.values() for c in v})
     q['departuresByPlane']=','.join(codes);q['order']='priceAsc'
+    if win.nights():   # durationMin/Max to liczba DNI pobytu (noce + 1), sprawdzone 2026-12
+        q['durationMin']=win.nights()[0]+1;q['durationMax']=win.nights()[1]+1
     if page>1: q['page']=page
     return f"{SITE}/wyniki-wyszukiwania/wakacje/{COUNTRIES[cc]}/?"+up.urlencode(q,safe='.')
 

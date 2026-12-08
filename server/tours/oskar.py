@@ -25,7 +25,7 @@ Uwagi (sprawdzone na zywo 2026-11):
 - Link: format z term_id i stops (format z stop_id bez term_id raz pokazal cene katalogowa).
 """
 import calendar,datetime as dt,json,re,unicodedata,urllib.parse
-from . import http
+from . import http,win
 
 NAME='Świat Podróży Oskar'
 SITE='https://oskar.com.pl'
@@ -72,7 +72,7 @@ def local_date(iso):
     return (t+dt.timedelta(hours=2 if a<=t<b else 1)).date().isoformat()
 
 def _month(ym):
-    y,m=map(int,ym.split('-'));return f'{y:04d}-{m:02d}-01',f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]:02d}'
+    a,b,r=win.span(ym);return a.isoformat(),r.isoformat()
 def _stops(origin):
     return STOPS[origin] if origin else [s for v in STOPS.values() for s in v]
 def params(cc,ym,origin,offset=0,extra=None):

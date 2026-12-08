@@ -69,6 +69,18 @@ Skrypt zatrzymuje usługę, zachowuje obecną bazę, wstawia najnowszą dobrą k
 
 O 4:00 serwer odświeża kalendarze cen szukane w ostatnich dwóch tygodniach (do 40 zapytań) i sprawdza obserwowane ceny (do 30 tras).
 
+## Okazje (zakładka biur podróży)
+
+Trzy tryby: **Okazje**, **Kiedy i dokąd**, **Kraj i miesiąc** (dawny widok).
+
+- **Skaner w tle** (`server/deals.py`): jeden wątek, jedno zapytanie naraz, przerwa 12 s (w nocy 3 s). Kolejno biuro × kraj × miesiąc na pół roku naprzód (najbliższe 2 miesiące co 12 h, dalsze co 24–48 h) plus okna świąt i majówki. Biura na zmianę, nigdy jedno wiele razy z rzędu. Gdy ktoś coś wyszukuje (loty, hotele, biura, porównania), skaner czeka. Biuro, które odmówi (403, captcha), ma dobę przerwy, niczego nie obchodzimy. Wyłączenie: `DEALS_OFF=1`.
+- **Baza** `data-run/deals.db` (osobny plik): oferty, historia cen, alerty i obserwowane oferty. Oferta niepotwierdzona od 36 h nie jest pokazywana, po 3 dniach jest kasowana. Można ją usunąć bez szkody: zapełni się sama.
+- **Ocena**: cena za noc za osobę wobec mediany podobnych ofert z tego samego kierunku (miesiąc, długość pobytu, wyżywienie, standard; grupa co najmniej 8 ofert) oraz spadek ceny tej samej oferty w ciągu 14 dni. Klimat kierunku (`server/places.py`) z danych Meteostat i Open-Meteo.
+- **Lot + hotel** (`server/diy.py`): loty Ryanair w obie strony z polskich lotnisk (jedno zapytanie na lotnisko i okno dat) i najtańszy hotel z opiniami co najmniej 4,0/5 z Google Hotels na te same noce. Bez hosteli. Bagaż kabinowy podany osobno jako szacunek.
+- **Kiedy i dokąd** (`server/flex.py`): okno dat (± 0–3 dni), dowolny kierunek w strefie, próg temperatury, biura i lot + hotel razem. Biura, które to umożliwiają, dostają dokładne daty i liczbę nocy (`server/tours/win.py`): Itaka, Exim, Plus Wakacje, Oskar, Kompas, Nomade, Dertour, TOP Touristik, Matimpex, Best Reisen, OnHolidays. Rainbow, TUI, Grecos, Regent i Sun&Fun pokazują miesiąc, wynik filtrujemy po dacie.
+- **Powiadomienia**: alert z filtrów (nowe oferty, najwyżej raz na 6 h) i obserwowana oferta (spadek co najmniej 5% i 30 zł).
+- Coral Travel ma ochronę przed botami (Imperva), więc zostaje jako link.
+
 ## Źródła, które mogą zniknąć
 
 Ceny Ryanaira, Google Flights, Google Hotels i Xotelo to nieoficjalne dostępy. Gdy któreś padnie, reszta działa, a aplikacja mówi, czego nie sprawdziła. Lista hoteli Xotelo od listopada 2026 nie odpowiada, więc 57 miast bez zapisanej listy korzysta tylko z Google.

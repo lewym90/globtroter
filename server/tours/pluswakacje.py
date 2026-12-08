@@ -16,7 +16,7 @@ Uwagi:
 - Wyszukiwarka zawiera wyloty z Berlina i Pragi; bez 'origin' bierzemy tylko lotniska polskie.
 """
 import calendar,datetime as dt,html,re,urllib.parse
-from . import http
+from . import http,win
 
 NAME='Plus Wakacje'
 SITE='https://pluswakacje.pl'
@@ -41,8 +41,7 @@ BOARD={'U':'Bez wyżywienia','B':'Śniadania','H':'Śniadania i obiadokolacje','
 def _enc(s): return urllib.parse.quote(s.replace(' ','+'),safe='+-;')
 
 def list_url(cc,ym,cities,page=1,per=PER_PAGE):
-    y,m=map(int,ym.split('-'))
-    d1=f'{y:04d}-{m:02d}-01';d2=f'{y:04d}-{m:02d}-{calendar.monthrange(y,m)[1]:02d}'
+    a,b,_=win.span(ym);d1=a.isoformat();d2=b.isoformat()
     return (f"{SITE}/l?,{_enc(COUNTRIES[cc])},{_enc(';'.join(cities))},{d1},{d2},,,{ADULTS},,,,samolot"
             f",,,,,,,,,{per},{page},,,a;price,a;price")
 
