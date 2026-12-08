@@ -89,6 +89,9 @@ def prune():
     today=dt.date.today().isoformat();old=time.time()-KEEP
     with _l:
         _c.execute('DELETE FROM offers WHERE dep<? OR seen<?',(today,old))
+        import diy
+        for i,n,st in _c.execute("SELECT id,name,stars FROM offers WHERE src='diy'").fetchall():
+            if not diy.good_hotel({'name':n,'stars':st}): _c.execute('DELETE FROM offers WHERE id=?',(i,))
         _c.execute('DELETE FROM hist WHERE id NOT IN (SELECT id FROM offers)')
         _c.execute('DELETE FROM hist WHERE t<?',(time.time()-40*86400,))
         _c.execute('DELETE FROM owatch WHERE t<?',(time.time()-120*86400,))

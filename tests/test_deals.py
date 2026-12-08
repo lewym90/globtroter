@@ -130,8 +130,10 @@ class Scanner(unittest.TestCase):
         self.assertEqual(deals.months(2,dt.date(2026,12,8)),['2026-12','2027-01'])
 class Diy(unittest.TestCase):
     def test_pick_hotel(self):
-        H=[{'name':'Tani Hostel','totalPln':500,'rating':4.6,'reviews':300},{'name':'Kiepski','totalPln':600,'rating':3.5,'reviews':900},
-           {'name':'Dobry','totalPln':900,'rating':4.2,'reviews':120},{'name':'Bardzo dobry','totalPln':1100,'rating':4.6,'reviews':80},{'name':'Malo opinii','totalPln':400,'rating':5,'reviews':3}]
+        H=[{'name':'Tani Hostel','totalPln':500,'rating':4.6,'reviews':300,'stars':3},{'name':'Kiepski','totalPln':600,'rating':3.5,'reviews':900,'stars':3},
+           {'name':'Daydream El Medano Coliving','totalPln':550,'rating':4.6,'reviews':145,'stars':3},{'name':'MEININGER Venezia Mestre','totalPln':560,'rating':4.5,'reviews':1876,'stars':3},
+           {'name':'Guest House Bradas','totalPln':570,'rating':4.3,'reviews':60,'stars':3},{'name':'Bez gwiazdek','totalPln':580,'rating':4.6,'reviews':60},
+           {'name':'Dobry','totalPln':900,'rating':4.2,'reviews':120,'stars':3},{'name':'Bardzo dobry','totalPln':1100,'rating':4.6,'reviews':80,'stars':4},{'name':'Malo opinii','totalPln':400,'rating':5,'reviews':3,'stars':4}]
         a,b=diy.pick_hotel(H);self.assertEqual(a['name'],'Dobry');self.assertEqual(b['name'],'Bardzo dobry')
         self.assertEqual(diy.pick_hotel([]),(None,None))
     def test_build_price(self):

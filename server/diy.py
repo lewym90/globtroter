@@ -50,10 +50,17 @@ def link(o,d,dep,ret,A=2):
 def hotel_link(name,city,ci,co,A=2):
     import links
     return links.hotel_links(name,city,ci,co,A,0)['Google']
+# Tylko prawdziwe hotele: bez hosteli, colivingow, pensjonatow i pokoi goscinnych (tam bywaja wspolne lazienki).
+BAD=('hostel','dorm','coliving','co-living','co living','cowork','camping','kemping','capsule','meininger','a&o ','generator ','guest house','guesthouse',
+     'pension','pensjonat','pokoje','rooms','room ','b&b','bed and breakfast','bed & breakfast','affittacamere','habitaciones','zimmer','backpack','youth')
+def good_hotel(h):
+    t=f" {h.get('name','')} {h.get('kind') or ''} ".lower()
+    try: st=float(h.get('stars') or 0)
+    except (TypeError,ValueError): st=0
+    return st>=3 and not any(w in t for w in BAD)
 def pick_hotel(H):
-    """Najtanszy hotel z dobrymi opiniami. Opinie Google w skali 0-5."""
-    bad=lambda h:any(w in f"{h.get('name','')} {h.get('kind') or ''}".lower() for w in ('hostel','dorm','camping','kemping','capsule'))
-    ok=[h for h in H or [] if h.get('totalPln') and (h.get('rating') or 0)>=4.0 and (h.get('reviews') or 0)>=30 and not bad(h)]
+    """Najtanszy hotel co najmniej 3* (klasa wg Google) z dobrymi opiniami (0-5). Bez hosteli, colivingow i pensjonatow."""
+    ok=[h for h in H or [] if h.get('totalPln') and (h.get('rating') or 0)>=4.0 and (h.get('reviews') or 0)>=30 and good_hotel(h)]
     if not ok: return None,None
     best=min(ok,key=lambda h:h['totalPln'])
     good=[h for h in ok if (h.get('rating') or 0)>=4.4 and h is not best and h['totalPln']<=best['totalPln']*1.4]
