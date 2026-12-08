@@ -288,8 +288,9 @@ def busy():
         if any(v.get('state')=='running' for v in list(hotels.HJOBS.values())): return True
         if any(v.get('state')=='running' for v in list(domestic.JOBS.values())): return True
         if any(v.get('state')=='run' for v in list(compare.JOBS.values())): return True
-        import flex
+        import flex,fares
         if any(v.get('state')=='running' for v in list(flex.JOBS.values())): return True
+        if any(v.get('state')=='running' for v in list(fares.JOBS.values())): return True
     except Exception: pass
     return False
 def months(n=6,today=None):

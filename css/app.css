@@ -704,3 +704,44 @@ button,a,input,select,label{touch-action:manipulation}
 .two>*{min-width:0}
 .two input{width:100%;max-width:100%}
 .two input[type=date]{min-width:0;display:block;padding:0 10px;font-size:16px}
+/* ---------- Loty: kalendarz cen ---------- */
+.lsug{display:grid;gap:4px}
+.lsug:empty{display:none}
+.lsug button{display:grid;text-align:left;padding:9px 12px;border-radius:12px;background:var(--paper2)}
+.lsug small,.lto small{display:block;color:var(--ink2);font-size:13px}
+.lto{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--paper2)}
+.lcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+.lcal>b{font-size:12px;text-align:center;color:var(--ink2);font-weight:700}
+.lcal button{display:grid;align-content:start;justify-items:center;gap:1px;min-height:62px;padding:4px 1px;border-radius:10px;background:var(--paper2);font-size:12px;line-height:1.15;min-width:0}
+.lcal button span{font-weight:700;font-size:13px}
+.lcal button em{font-style:normal;font-size:10px;margin-left:2px;color:var(--ink2)}
+.lcal button strong{font:800 14.5px/1.1 var(--disp)}
+.lcal button small{font-size:9px;color:var(--ink2);white-space:nowrap;overflow:hidden;max-width:100%}
+.lcal button.lo{background:#d8f2e2}.lcal button.lo strong{color:#0a6b46}
+.lcal button.mid{background:#fff3d6}
+.lcal button.hi{background:#fde2dd}.lcal button.hi strong{color:#a6361f}
+.lcal button.none{opacity:.45}
+.lcal button:disabled{opacity:.35}
+.lcal button.sel{outline:3px solid var(--night);outline-offset:-1px}
+.lmx{overflow-x:auto;margin-top:8px}
+.lmx table{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px}
+.lmx th{font-weight:700;color:var(--ink2);text-align:center;white-space:nowrap}
+.lmx th small{display:block;font-weight:600;font-size:10.5px}
+.lmx td{text-align:center;color:var(--ink2)}
+.lmx td button{width:100%;min-width:42px;min-height:36px;border-radius:8px;background:var(--paper2);font:800 13.5px var(--disp)}
+.lmx td button.lo{background:#d8f2e2;color:#0a6b46}
+.lmx td button.sel{outline:2px solid var(--night)}
+.lfl{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.lfl p{margin:0 0 4px}
+.lfl small{color:var(--ink2);font-size:12px}
+.lfl b{font:800 20px/1.1 var(--disp);text-align:right;white-space:nowrap}
+.lfl b small{display:block;font:600 11.5px var(--body)}
+.lfl.best b{color:var(--ok)}
+#lchkres .linkset{margin-top:6px}
+#lchkres>.btn{margin-top:8px}
+.tabpage>*{min-width:0}
+.lmx{max-width:100%}
+#lchkres .btn svg{width:20px;height:20px;flex:none}
+.lmx table{border-spacing:2px;table-layout:fixed}
+.lmx th:first-child{width:34px}
+.lmx td button{min-width:0;padding:0;font-size:12.5px;min-height:34px}

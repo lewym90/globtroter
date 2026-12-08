@@ -69,6 +69,11 @@ Skrypt zatrzymuje usługę, zachowuje obecną bazę, wstawia najnowszą dobrą k
 
 O 4:00 serwer odświeża kalendarze cen szukane w ostatnich dwóch tygodniach (do 40 zapytań) i sprawdza obserwowane ceny (do 30 tras).
 
+## Loty (osobna zakładka)
+
+Kalendarz cen jak w Skyscannerze (`server/fares.py`, `js/fares.js`): skąd (lotnisko, kilka, cała Polska), dokąd (lotnisko, miasto, region, cały kraj), miesiąc. Najniższa cena za osobę w jedną stronę na każdy dzień, osobno wylot i powrót, z parą lotnisk. Tabela wylot × powrót ±3 dni (tylko te same lotniska tam i z powrotem) i sprawdzenie konkretnych lotów z linkami do zakupu.
+Kalendarz Google działa dla jednej pary lotnisk naraz, więc najpierw ustalamy, które pary latają (wyszukiwanie dnia dla wielu lotnisk + trasy Ryanaira), a kalendarz liczymy dla najwyżej 14 najtańszych par.
+
 ## Okazje (zakładka biur podróży)
 
 Trzy tryby: **Okazje**, **Kiedy i dokąd**, **Kraj i miesiąc** (dawny widok).

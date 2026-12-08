@@ -4,8 +4,8 @@ import json,logging,os,sys,threading,time
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import parse_qs,urlsplit
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import ai,deals,domestic,flex,flights,proposals,geo,hotels,net,plan,push,ryanair,search,store,tours,trips
-VERSION='1.17.1'
+import ai,deals,domestic,fares,flex,flights,proposals,geo,hotels,net,plan,push,ryanair,search,store,tours,trips
+VERSION='1.18.0'
 _hits={}
 def limited(ip,kind,n,win):
     """Prosty limit zapytan na adres, zeby nikt nie zapchal bazy ani darmowego limitu AI."""
@@ -46,6 +46,10 @@ class H(BaseHTTPRequestHandler):
                 if not x: return self.out(404,{'error':'Tej oferty już nie ma na liście.'})
                 return self.out(200,x)
             if p=='/api/deals/stats': return self.out(200,deals.stats())
+            if p=='/api/fares/places': return self.out(200,fares.places())
+            if p=='/api/fares/job':
+                if q.get('id','') not in fares.JOBS: return self.out(404,{'error':'Kalendarz wygasł. Uruchom go jeszcze raz.'})
+                return self.out(200,fares.status(q['id']))
             if p=='/api/deals/watch': return self.out(200,{'list':deals.watched(q.get('device',''))})
             if p=='/api/deals/alerts': return self.out(200,{'list':deals.alert_list(q.get('device',''))})
             if p=='/api/flex/job':
@@ -102,6 +106,12 @@ class H(BaseHTTPRequestHandler):
             if p=='/api/flex':
                 if limited(ip,'flex',20,3600): return self.out(429,{'error':'Za dużo wyszukiwań. Spróbuj za godzinę.'})
                 return self.out(200,{'id':flex.start(b)})
+            if p=='/api/fares':
+                if limited(ip,'fares',40,3600): return self.out(429,{'error':'Za dużo kalendarzy. Spróbuj za godzinę.'})
+                return self.out(200,{'id':fares.start(b)})
+            if p=='/api/fares/check':
+                if limited(ip,'fcheck',120,3600): return self.out(429,{'error':'Za dużo sprawdzeń. Spróbuj za chwilę.'})
+                return self.out(200,fares.check(b))
             if p=='/api/deals/watch/add': return self.out(200,deals.watch_offer(b.get('device',''),b.get('id','')))
             if p=='/api/deals/watch/del': deals.unwatch_offer(b.get('device',''),b.get('id',''));return self.out(200,{'ok':True})
             if p=='/api/deals/alert/add': return self.out(200,{'id':deals.alert_add(b.get('device',''),b.get('name',''),b.get('q') or {})})

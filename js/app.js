@@ -2,12 +2,13 @@ import { scene, themeOf, landmarkOf } from './scene.js';
 import { flapRow } from './flap.js';
 import { initLive, swapDay, artOf } from './live.js';
 import { initDeals } from './deals.js';
+import { initFares } from './fares.js';
 
 // iOS Safari pomija user-scalable=no, więc blokujemy powiększanie gestem i dwuklikiem w skrypcie. Dwuklik blokuje touch-action w CSS. Mapy mają własne przybliżanie.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach((t) => document.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
 document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && !e.target.closest('.leaflet-container')) e.preventDefault(); }, { passive: false });
 const API = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://127.0.0.1:8796' : 'https://188-68-247-201.sslip.io/globtroter';
-const VERSION = '3.8.1';
+const VERSION = '3.9.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const app = $('#app');
@@ -152,8 +153,8 @@ const I = {
   car: SV('<path d="M4 16v-3l2-5h12l2 5v3zM4 16v2M20 16v2"/><circle cx="7.500" cy="13.500" r=".8" fill="currentColor"/><circle cx="16.500" cy="13.500" r=".8" fill="currentColor"/>'),
   sum: SV('<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>'),
 };
-const tabbar = (act) => `<nav class="tabbar" aria-label="Główna nawigacja">${[['home', 'Start', I.home, viewHome], ['trips', 'Podróże', I.cal, viewTrips], ['insp', 'Inspiracje', I.star, viewInspire], ['fav', 'Ulubione', I.heart, viewFav], ['prof', 'Profil', I.user, viewProfile]].map(([k, l, ic]) => `<button data-nav="${k}" class="${act === k ? 'on' : ''}">${ic}<span>${l}</span></button>`).join('')}</nav>`;
-const NAV = () => ({ home: viewHome, trips: viewTrips, insp: viewInspire, tours: viewTours, fav: viewFav, prof: viewProfile });
+const tabbar = (act) => `<nav class="tabbar" aria-label="Główna nawigacja">${[['home', 'Start', I.home, viewHome], ['fly', 'Loty', SV('<path d="M10.500 21l2-7.500H8L6 16H4l1.500-4L4 8h2l2 2.500h4.500L10.500 3H13l4.500 7.500H20a1.500 1.500 0 0 1 0 3h-2.500L13 21z"/>')], ['trips', 'Podróże', I.cal, viewTrips], ['insp', 'Inspiracje', I.star, viewInspire], ['fav', 'Ulubione', I.heart, viewFav], ['prof', 'Profil', I.user, viewProfile]].map(([k, l, ic]) => `<button data-nav="${k}" class="${act === k ? 'on' : ''}">${ic}<span>${l}</span></button>`).join('')}</nav>`;
+const NAV = () => ({ home: viewHome, fly: () => FA.viewFares(), trips: viewTrips, insp: viewInspire, tours: viewTours, fav: viewFav, prof: viewProfile });
 const bindNav = () => $$('[data-nav]').forEach((b) => { b.onclick = () => NAV()[b.dataset.nav](); });
 const CN_ = { beach: 'plaża', city: 'zwiedzanie', ski: 'narty', nature: 'przyroda', party: 'imprezy', family: 'z rodziną', food: 'jedzenie', romance: 'we dwoje', lake: 'jeziora', spa: 'uzdrowisko i spa' };
 const CN_PL = { beach: 'morze', city: 'miasto', ski: 'góry i narty', nature: 'przyroda', family: 'z rodziną', romance: 'we dwoje', lake: 'jeziora', spa: 'uzdrowisko i spa' };
@@ -1640,6 +1641,7 @@ function startUpdates() {
 }
 let swReg = null;
 const LV = initLive({ S, app, $, $$, esc, url, zl, toast, api, load, save, I, IMG, commons, dateL, dur, ICON, planHead, planNav, bindPlanNav, API_LINK: location.origin + location.pathname, viewPlan, viewDay, viewDocs, viewTrips });
+const FA = initFares({ S, app, $, $$, esc, url, zl, toast, api, load, save, I, dateL, pageTop, tabbar, bindNav, setBackdrop, heroNow, data, MONTHS });
 const DL = initDeals({ S, app, $, $$, esc, url, zl, toast, api, load, save, I, IMG, photoOf, dateL, nightsL, starsL, pageTop, tabbar, bindNav, setBackdrop, heroNow, data, LV, cmpHtml, compareOffer, MONTHS, km });
 
 (async function boot() {
